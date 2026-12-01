@@ -126,7 +126,11 @@ option(USE_LIBFABRIC "Fetch libfabric and build the timeslice forwarder." ${PROJ
 option(USE_DOXYGEN "Generate documentation using doxygen." ${PROJECT_IS_TOP_LEVEL})
 
 if(USE_UCX)
+  # UCX derives its prefix from the path of its config file, which is wrong if
+  # that is found via /lib or /lib64 on systems with merged /usr.
+  set(CMAKE_FIND_PACKAGE_RESOLVE_SYMLINKS TRUE)
   find_package(UCX CONFIG 1.16.0)
+  unset(CMAKE_FIND_PACKAGE_RESOLVE_SYMLINKS)
   if (UCX_FOUND)
     message(STATUS "UCX found: ${UCX_VERSION}")
   else()
