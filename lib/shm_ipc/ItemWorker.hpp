@@ -231,14 +231,14 @@ private:
         check_liveness();
         send_heartbeat_if_due();
       } catch (const WorkerProtocolError& protocol_error) {
-        LF(error, "worker protocol violation: {}", protocol_error.what());
+        L_(error, "worker protocol violation: {}", protocol_error.what());
         handle_connection_loss(protocol_error.what());
       } catch (const zmq::error_t& zmq_error) {
         if (zmq_error.num() == EINTR) {
           stopped_ = true;
           break;
         }
-        LF(error, "ZMQ: {}", zmq_error.what());
+        L_(error, "ZMQ: {}", zmq_error.what());
         handle_connection_loss(zmq_error.what());
       }
     }
@@ -390,7 +390,7 @@ private:
     {
       const std::lock_guard<std::mutex> lock(mutex_);
       if (!instance_id_.empty() && instance_id_ != instance_id) {
-        LF(warning,
+        L_(warning,
            "distributor restarted, item ids start over (instance {} -> {})",
            instance_id_, instance_id);
       }
@@ -484,18 +484,18 @@ private:
     state_ = state;
     switch (state) {
     case ConnectionState::Connected:
-      LF(info, "connected to item distributor {}{}", distributor_address_,
+      L_(info, "connected to item distributor {}{}", distributor_address_,
          reconnect_count_ > 0 ? " (reconnected)" : "");
       break;
     case ConnectionState::Degraded:
-      LF(warning, "item distributor {} missed a heartbeat",
+      L_(warning, "item distributor {} missed a heartbeat",
          distributor_address_);
       break;
     case ConnectionState::Disconnected:
-      LF(warning, "lost item distributor {}: {}", distributor_address_, reason);
+      L_(warning, "lost item distributor {}: {}", distributor_address_, reason);
       break;
     case ConnectionState::Registering:
-      LF(debug, "registering with item distributor {}", distributor_address_);
+      L_(debug, "registering with item distributor {}", distributor_address_);
       break;
     }
     StateCallback callback;

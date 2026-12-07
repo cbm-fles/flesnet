@@ -80,16 +80,17 @@ TS_WARN(id, "Build timeout (after {} ms)",
 STATUS("Done", logging::field("n_timeslices", n_ts));
 ```
 
-- `LF(level, format, args...)` and `LF_TS(level, id, format, args...)` are the
+- `L_(level, format, args...)` and `L_TS(level, id, format, args...)` are the
   format-style calls; `log_short.hpp` adds `TRACE()` ... `FATAL()` and
   `TS_TRACE()` ... `TS_FATAL()` for them. Other libraries define names like
-  `DEBUG` as well, so headers that others include use `LF()` and include
-  `log.hpp` only.
+  `DEBUG` as well, so headers that others include use `L_()` and include
+  `log.hpp` only. `LF()` and `LF_TS()` are earlier names of the same calls.
 - The format string is checked at compile time. Formatting uses `<format>`,
   or `{fmt}` where that is missing, e.g. before C++20.
 - `logging::field("key", value)` passes a number, bool or string as a typed
   field in `data`. As a placeholder argument it also prints its value.
-- `L_(level) << ...` is the stream interface.
+- `L_(level) << ...`, with the level as the only argument, is the stream
+  interface.
 - The arguments are only evaluated if the message is logged.
   `logging::enabled(level)` tells whether it would be.
 - A program that works on one timeslice at a time can set it once, with

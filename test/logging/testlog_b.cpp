@@ -15,6 +15,6 @@ extern "C" {
 
 __attribute__((visibility("default"))) void testlog_b_log(int i) {
   L_(info) << "from b " << i;
-  LF(info, "formatted from b {}", i);
+  L_(info, "formatted from b {}", i);
 }
 }

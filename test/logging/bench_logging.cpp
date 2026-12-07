@@ -66,17 +66,17 @@ int main(int argc, char* argv[]) {
   logging::setup(options);
 
   double const value = 3.14159;
-  bench("L_", [value](int i) {
+  bench("L_ stream", [value](int i) {
     L_(info) << "bench message " << i << " value " << value;
   });
-  bench("LF",
-        [value](int i) { LF(info, "bench message {} value {}", i, value); });
-  bench("LF+fields", [value](int i) {
-    LF(info, "bench message {} value {}", i, value, logging::field("i", i),
+  bench("L_ format",
+        [value](int i) { L_(info, "bench message {} value {}", i, value); });
+  bench("L_ format+fields", [value](int i) {
+    L_(info, "bench message {} value {}", i, value, logging::field("i", i),
        logging::field("value", value));
   });
-  bench("LF_TS", [value](int i) {
-    LF_TS(info, 17900000000 + i, "bench message {} value {}", i, value);
+  bench("L_TS", [value](int i) {
+    L_TS(info, 17900000000 + i, "bench message {} value {}", i, value);
   });
   return 0;
 }

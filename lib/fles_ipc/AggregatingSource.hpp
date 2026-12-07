@@ -115,7 +115,7 @@ private:
       logging::set_thread_name("prefetch-" + std::to_string(index));
       while (!stop()) {
         // Fetch the next item (this may block)
-        LF(debug, "AsyncSource {}: fetching item {} from source", index,
+        L_(debug, "AsyncSource {}: fetching item {} from source", index,
            items_fetched);
         auto item = source->get();
 
@@ -124,7 +124,7 @@ private:
         std::unique_lock<std::mutex> lock(parent.mutex_);
 
         if (item == nullptr) {
-          LF(debug, "AsyncSource {}: source exhausted", index);
+          L_(debug, "AsyncSource {}: source exhausted", index);
           source_exhausted = true;
           parent.cv_any_available_.notify_one();
           break;
@@ -132,7 +132,7 @@ private:
 
         // Store the prefetched item and signal readiness
         prefetched_item = std::move(item);
-        LF(debug, "AsyncSource {}: item {} prefetched", index, items_fetched);
+        L_(debug, "AsyncSource {}: item {} prefetched", index, items_fetched);
         items_fetched++;
         parent.cv_any_available_.notify_one();
 
@@ -161,7 +161,7 @@ private:
 
     std::unique_lock<std::mutex> lock(mutex_);
 
-    LF(debug, "AggregatingSource: do_get() called");
+    L_(debug, "AggregatingSource: do_get() called");
     while (true) {
       // Loop over all sources, starting from next_source_index_, to find the
       // next available item
@@ -172,14 +172,14 @@ private:
         auto& async_source = async_sources_.at(source_index);
 
         if (async_source->prefetched_item != nullptr) {
-          LF(debug, "AggregatingSource: item available from source {}",
+          L_(debug, "AggregatingSource: item available from source {}",
              source_index);
           auto item = std::move(async_source->prefetched_item);
           async_source->cv_consumed.notify_one();
           next_source_index_ = (source_index + 1) % async_sources_.size();
           return item.release();
         }
-        LF(debug, "AggregatingSource: no item available from source {}",
+        L_(debug, "AggregatingSource: no item available from source {}",
            source_index);
         if (!async_source->source_exhausted) {
           has_active_sources = true;
@@ -191,7 +191,7 @@ private:
         eos_ = true;
         return nullptr;
       }
-      LF(debug, "AggregatingSource: no items available yet, waiting...");
+      L_(debug, "AggregatingSource: no items available yet, waiting...");
 
       // Wait for an item to become available or a source to be exhausted
       cv_any_available_.wait(lock);
