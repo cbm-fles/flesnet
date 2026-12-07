@@ -160,7 +160,7 @@ public:
     try {
       sink_->complete(id_);
     } catch (...) {
-      LF(info, "Exception in Item::~Item() occurred");
+      L_(info, "Exception in Item::~Item() occurred");
     }
   }
 

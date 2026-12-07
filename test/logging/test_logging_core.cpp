@@ -304,7 +304,7 @@ BOOST_AUTO_TEST_CASE(thread_renamed) {
 BOOST_AUTO_TEST_CASE(json_fields) {
   int const n_hits = 42;
   std::string const detector = "sts";
-  LF(info, "{} hits in {}", n_hits, detector, logging::field("n_hits", n_hits),
+  L_(info, "{} hits in {}", n_hits, detector, logging::field("n_hits", n_hits),
      logging::field("detector", detector), logging::field("fraction", 0.25),
      logging::field("complete", true));
   auto const lines = grep(json_file, "hits in");
@@ -320,7 +320,7 @@ BOOST_AUTO_TEST_CASE(json_fields) {
 }
 
 BOOST_AUTO_TEST_CASE(field_as_placeholder_argument) {
-  LF(info, "field value {}", logging::field("answer", 42));
+  L_(info, "field value {}", logging::field("answer", 42));
   auto const lines = grep(json_file, "field value");
   BOOST_REQUIRE_EQUAL(lines.size(), 1);
   BOOST_CHECK(contains(lines[0], R"("message":"field value 42")"));
@@ -329,7 +329,7 @@ BOOST_AUTO_TEST_CASE(field_as_placeholder_argument) {
 
 BOOST_AUTO_TEST_CASE(field_types) {
   enum : std::uint8_t { small = 7 };
-  LF(info, "field types", logging::field("char", 'x'),
+  L_(info, "field types", logging::field("char", 'x'),
      logging::field("uint8", static_cast<std::uint8_t>(small)),
      logging::field("literal", "text"), logging::field("negative", -1),
      logging::field("whole", 3.0), logging::field("large", 1e300),
@@ -347,8 +347,8 @@ BOOST_AUTO_TEST_CASE(macros_next_to_variables) {
   std::string const info = "three";
   ERROR("short macro {} {}", error, info);
   TS_INFO(error, "short timeslice macro {}", info);
-  LF(error, "format macro {} {}", error, info);
-  LF_TS(info, error, "timeslice macro {}", info);
+  L_(error, "format macro {} {}", error, info);
+  L_TS(info, error, "timeslice macro {}", info);
   L_(info) << "stream macro " << error << " " << info;
   BOOST_CHECK_EQUAL(grep(text_file, "ERROR: short macro 3 three").size(), 1);
   BOOST_CHECK_EQUAL(
@@ -357,6 +357,37 @@ BOOST_AUTO_TEST_CASE(macros_next_to_variables) {
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: ts3|timeslice macro three").size(),
                     1);
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: stream macro 3 three").size(), 1);
+}
+
+// L_() picks the stream or the format-style call by its number of arguments
+BOOST_AUTO_TEST_CASE(stream_or_format) {
+  for (int i = 0; i < 2; ++i) {
+    if (i == 0)
+      L_(info) << "stream in branch " << i;
+    else
+      L_(info, "format in branch {}", i);
+  }
+  L_(info, "format without arguments");
+  L_(info,
+     "30 arguments "
+     "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+     1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5,
+     6, 7, 8, 9, 0);
+  L_(info, "comma in an argument {}", std::pair<int, int>(1, 2).second);
+  LF(info, "earlier name {}", 1);
+  LF_TS(info, 4, "earlier timeslice name {}", 1);
+  BOOST_CHECK_EQUAL(grep(text_file, "INFO: stream in branch 0").size(), 1);
+  BOOST_CHECK_EQUAL(grep(text_file, "INFO: format in branch 1").size(), 1);
+  BOOST_CHECK_EQUAL(grep(text_file, "INFO: format without arguments").size(),
+                    1);
+  BOOST_CHECK_EQUAL(
+      grep(text_file, "INFO: 30 arguments 123456789012345678901234567890")
+          .size(),
+      1);
+  BOOST_CHECK_EQUAL(grep(text_file, "INFO: comma in an argument 2").size(), 1);
+  BOOST_CHECK_EQUAL(grep(text_file, "INFO: earlier name 1").size(), 1);
+  BOOST_CHECK_EQUAL(
+      grep(text_file, "INFO: ts4|earlier timeslice name 1").size(), 1);
 }
 
 // JSON lines are valid UTF-8, whatever the message holds
@@ -377,8 +408,8 @@ BOOST_AUTO_TEST_CASE(json_invalid_utf8) {
 
 // A message that cannot be formatted is logged as its format string
 BOOST_AUTO_TEST_CASE(format_failure) {
-  LF_TS(info, 5, "unformattable {}", Unformattable{},
-        logging::field("kept", true));
+  L_TS(info, 5, "unformattable {}", Unformattable{},
+       logging::field("kept", true));
   auto const lines = grep(json_file, "unformattable");
   BOOST_REQUIRE_EQUAL(lines.size(), 1);
   BOOST_CHECK(
@@ -409,7 +440,7 @@ BOOST_AUTO_TEST_CASE(write_with_copied_location) {
 }
 
 BOOST_AUTO_TEST_CASE(json_without_fields) {
-  LF(info, "{} positional and {}", 1, "two");
+  L_(info, "{} positional and {}", 1, "two");
   auto const lines = grep(json_file, "positional and");
   BOOST_REQUIRE_EQUAL(lines.size(), 1);
   BOOST_CHECK(contains(lines[0], R"("message":"1 positional and two")"));
@@ -419,7 +450,7 @@ BOOST_AUTO_TEST_CASE(json_without_fields) {
 }
 
 BOOST_AUTO_TEST_CASE(json_bare_placeholder) {
-  LF(info, "{}", "only a placeholder");
+  L_(info, "{}", "only a placeholder");
   auto const lines = grep(json_file, "only a placeholder");
   BOOST_REQUIRE_EQUAL(lines.size(), 1);
   BOOST_CHECK(!contains(lines[0], "message_template"));
@@ -427,9 +458,9 @@ BOOST_AUTO_TEST_CASE(json_bare_placeholder) {
 
 BOOST_AUTO_TEST_CASE(timeslice) {
   std::uint64_t const id = 17900000123;
-  LF_TS(info, id, "released after {} ms", 37);
-  LF_TS(info, 42, "holds {} items", 5, logging::field("n_items", 5));
-  LF_TS(info, id, "without arguments");
+  L_TS(info, id, "released after {} ms", 37);
+  L_TS(info, 42, "holds {} items", 5, logging::field("n_items", 5));
+  L_TS(info, id, "without arguments");
 
   BOOST_CHECK_EQUAL(
       grep(text_file, "INFO: ts..123|released after 37 ms").size(), 1);
@@ -460,9 +491,9 @@ BOOST_AUTO_TEST_CASE(timeslice) {
 
 BOOST_AUTO_TEST_CASE(timeslice_level_filter) {
   int counter = 0;
-  LF_TS(trace, evaluated(counter), "filtered timeslice {}", evaluated(counter));
+  L_TS(trace, evaluated(counter), "filtered timeslice {}", evaluated(counter));
   BOOST_CHECK_EQUAL(counter, 0);
-  LF_TS(debug, evaluated(counter), "timeslice in json only");
+  L_TS(debug, evaluated(counter), "timeslice in json only");
   BOOST_CHECK_EQUAL(counter, 1);
   BOOST_CHECK(grep(text_file, "timeslice in json only").empty());
   BOOST_CHECK_EQUAL(
@@ -523,9 +554,9 @@ BOOST_AUTO_TEST_CASE(write_with_attributes) {
 }
 
 BOOST_AUTO_TEST_CASE(formatted_levels) {
-  LF(status, "formatted status");
-  LF(debug, "formatted debug");
-  LF(trace, "formatted trace");
+  L_(status, "formatted status");
+  L_(debug, "formatted debug");
+  L_(trace, "formatted trace");
   BOOST_CHECK_EQUAL(grep(text_file, "STATUS: formatted status").size(), 1);
   BOOST_CHECK(grep(text_file, "formatted debug").empty());
   auto const lines = grep(json_file, "formatted debug");

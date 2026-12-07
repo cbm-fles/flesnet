@@ -2,10 +2,11 @@
 /// \file
 /// \brief Process-wide logging, implemented in libfles_logging.
 ///
-/// The stream interface L_() and everything in namespace logging only use the
-/// standard library and work from C++17 code, ROOT/cling and GPU builds. The
-/// format-style macros at the end use <format> or, where that is missing,
-/// {fmt}. log_short.hpp adds short names for them, e.g. INFO().
+/// L_(info) << ... (stream style) and everything in namespace logging only
+/// use the standard library and work from C++17 code, ROOT/cling and GPU
+/// builds. The format-style calls L_(info, "{} hits", n) and L_TS() at the end
+/// use <format> or, where that is missing, {fmt}. log_short.hpp adds short
+/// names for them, e.g. INFO().
 ///
 /// A child process made by fork() cannot log; it is expected to call exec.
 #pragma once
@@ -246,15 +247,19 @@ public:
 // the way.
 //
 // The stream arguments are only evaluated if the message is logged.
-#define L_(severity)                                                           \
+#define FLES_LOGGING_L_STREAM(severity)                                        \
   for (bool fles_log_enabled_ = ::logging::enabled(::severity);                \
        fles_log_enabled_; fles_log_enabled_ = false)                           \
   ::logging::detail::MessageStream(::severity, __FILE__, __LINE__, __func__)   \
       .stream()
 
-// Format-style calls: LF(info, "{} hits in {}", n, det). Arguments made by
+// Without a format library, L_() is the stream interface only. The end of
+// this file redefines it to take format-style calls as well.
+#define L_(severity) FLES_LOGGING_L_STREAM(severity)
+
+// Format-style calls: L_(info, "{} hits in {}", n, det). Arguments made by
 // logging::field() become fields of the message, whether a placeholder
-// prints them or not. LF_TS(info, id, "Released") is a message about one
+// prints them or not. L_TS(info, id, "Released") is a message about one
 // timeslice: text output shows the shortened id in front of the message
 // ("ts..123|Released"), JSON output has the id as the field "timeslice".
 //
@@ -360,7 +365,36 @@ template <typename... Args>
     }                                                                          \
   } while (0)
 
-#define LF(severity, ...) FLES_LOGGING_LF(::severity, std::nullopt, __VA_ARGS__)
-#define LF_TS(severity, id, ...)                                               \
+#define FLES_LOGGING_L_FORMAT(severity, ...)                                   \
+  FLES_LOGGING_LF(::severity, std::nullopt, __VA_ARGS__)
+#define L_TS(severity, id, ...)                                                \
   FLES_LOGGING_LF(::severity, static_cast<std::uint64_t>(id), __VA_ARGS__)
+
+// The earlier names of the format-style calls
+#define LF FLES_LOGGING_L_FORMAT
+#define LF_TS L_TS
+
+// L_(info) is the stream interface, L_(info, format, args...) a format-style
+// call. The macro picks one by the number of its arguments (up to 32).
+// clang-format off
+#define FLES_LOGGING_PICK(                                                     \
+    a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16,     \
+    a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30,      \
+    a31, a32, name, ...) name
+#undef L_
+#define L_(...)                                                                \
+  FLES_LOGGING_PICK(__VA_ARGS__,                                               \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT, FLES_LOGGING_L_FORMAT,       \
+    FLES_LOGGING_L_FORMAT,                                                     \
+    FLES_LOGGING_L_STREAM, )(__VA_ARGS__)
+// clang-format on
 #endif

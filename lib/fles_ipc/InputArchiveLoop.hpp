@@ -75,13 +75,13 @@ private:
     } catch (boost::archive::archive_exception const& e) {
       switch (e.code) {
       case boost::archive::archive_exception::unsupported_version: {
-        LF(warning, "This executable has support up to archive version {}.",
+        L_(warning, "This executable has support up to archive version {}.",
            static_cast<unsigned>(boost::archive::BOOST_ARCHIVE_VERSION()));
         // try to figure out the archive's version
         auto vers = boost_peek_for_archive_version(*ifstream_);
-        LF(warning, "Found archive version {} in file \"{}\".", vers,
+        L_(warning, "Found archive version {} in file \"{}\".", vers,
            filename_);
-        LF(warning,
+        L_(warning,
            "Consider recompiling with BOOST library >={} (this uses boost {}).",
            boostlib_for_archive_version(vers), BOOST_LIB_VERSION);
         throw e;
