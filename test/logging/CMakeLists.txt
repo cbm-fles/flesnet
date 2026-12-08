@@ -29,6 +29,8 @@ add_test(NAME test_logging_core COMMAND test_logging_core)
 add_executable(test_logging_core_fmt test_logging_core.cpp)
 set_target_properties(test_logging_core_fmt PROPERTIES
   OUTPUT_NAME test_logging_core
+  # Also covers L_() without __VA_OPT__
+  CXX_STANDARD 17
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/fmt
 )
 target_compile_definitions(test_logging_core_fmt PRIVATE
