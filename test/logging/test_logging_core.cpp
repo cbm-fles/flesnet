@@ -374,8 +374,6 @@ BOOST_AUTO_TEST_CASE(stream_or_format) {
      1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5,
      6, 7, 8, 9, 0);
   L_(info, "comma in an argument {}", std::pair<int, int>(1, 2).second);
-  LF(info, "earlier name {}", 1);
-  LF_TS(info, 4, "earlier timeslice name {}", 1);
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: stream in branch 0").size(), 1);
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: format in branch 1").size(), 1);
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: format without arguments").size(),
@@ -385,9 +383,6 @@ BOOST_AUTO_TEST_CASE(stream_or_format) {
           .size(),
       1);
   BOOST_CHECK_EQUAL(grep(text_file, "INFO: comma in an argument 2").size(), 1);
-  BOOST_CHECK_EQUAL(grep(text_file, "INFO: earlier name 1").size(), 1);
-  BOOST_CHECK_EQUAL(
-      grep(text_file, "INFO: ts4|earlier timeslice name 1").size(), 1);
 }
 
 // JSON lines are valid UTF-8, whatever the message holds

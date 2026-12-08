@@ -84,7 +84,7 @@ STATUS("Done", logging::field("n_timeslices", n_ts));
   format-style calls; `log_short.hpp` adds `TRACE()` ... `FATAL()` and
   `TS_TRACE()` ... `TS_FATAL()` for them. Other libraries define names like
   `DEBUG` as well, so headers that others include use `L_()` and include
-  `log.hpp` only. `LF()` and `LF_TS()` are earlier names of the same calls.
+  `log.hpp` only.
 - The format string is checked at compile time. Formatting uses `<format>`,
   or `{fmt}` where that is missing, e.g. before C++20.
 - `logging::field("key", value)` passes a number, bool or string as a typed

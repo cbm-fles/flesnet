@@ -370,12 +370,17 @@ template <typename... Args>
 #define L_TS(severity, id, ...)                                                \
   FLES_LOGGING_LF(::severity, static_cast<std::uint64_t>(id), __VA_ARGS__)
 
-// The earlier names of the format-style calls
-#define LF FLES_LOGGING_L_FORMAT
-#define LF_TS L_TS
-
 // L_(info) is the stream interface, L_(info, format, args...) a format-style
-// call. The macro picks one by the number of its arguments (up to 32).
+// call. The macro picks one by whether more arguments follow the level.
+#if __cplusplus >= 202002L
+#undef L_
+#define L_(severity, ...)                                                      \
+  FLES_LOGGING_FIRST(__VA_OPT__(FLES_LOGGING_L_FORMAT, )                       \
+                         FLES_LOGGING_L_STREAM, )                              \
+  (severity __VA_OPT__(, ) __VA_ARGS__)
+#else
+// Without __VA_OPT__, which is C++20, the macro counts its arguments (up to
+// 32).
 // clang-format off
 #define FLES_LOGGING_PICK(                                                     \
     a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16,     \
@@ -397,4 +402,5 @@ template <typename... Args>
     FLES_LOGGING_L_FORMAT,                                                     \
     FLES_LOGGING_L_STREAM, )(__VA_ARGS__)
 // clang-format on
+#endif
 #endif
