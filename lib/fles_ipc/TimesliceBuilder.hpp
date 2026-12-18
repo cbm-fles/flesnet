@@ -36,8 +36,8 @@ struct TimesliceBuilderParameters {
  * timeslice. The timeslices are cut by time exactly like the online timeslice
  * building does (see ComponentSelector.hpp): a timeslice [start, start +
  * duration) gets every microslice that starts within the overlaps around it,
- * and a component is complete once a microslice beyond the window has been
- * read from its source.
+ * and a component is complete once a microslice starting at or after the
+ * window end has been read from its source.
  *
  * A component that a source cannot provide, because its microslices start
  * after the window or because the stream has ended before the window end, is

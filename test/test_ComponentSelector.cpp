@@ -75,9 +75,11 @@ BOOST_AUTO_TEST_CASE(availability_test) {
   BOOST_CHECK(no_overlap.check_availability(v.begin(), v.end(), 1000, 500) ==
               State::Ok);
 
-  // a microslice starting after the window end is needed
-  BOOST_CHECK(no_overlap.check_availability(v.begin(), v.end(), 1200, 800) ==
+  // a microslice starting at or after the window end is needed
+  BOOST_CHECK(no_overlap.check_availability(v.begin(), v.end(), 1200, 801) ==
               State::TryLater);
+  BOOST_CHECK(no_overlap.check_availability(v.begin(), v.end(), 1200, 800) ==
+              State::Ok);
   BOOST_CHECK(no_overlap.check_availability(v.begin(), v.end(), 1200, 799) ==
               State::Ok);
 
@@ -86,7 +88,8 @@ BOOST_AUTO_TEST_CASE(availability_test) {
   BOOST_CHECK(s.check_availability(v.begin(), v.end(), 1100, 400) == State::Ok);
   BOOST_CHECK(s.check_availability(v.begin(), v.end(), 1099, 400) ==
               State::Failed);
-  BOOST_CHECK(s.check_availability(v.begin(), v.end(), 1500, 400) ==
+  BOOST_CHECK(s.check_availability(v.begin(), v.end(), 1500, 400) == State::Ok);
+  BOOST_CHECK(s.check_availability(v.begin(), v.end(), 1501, 400) ==
               State::TryLater);
 }
 

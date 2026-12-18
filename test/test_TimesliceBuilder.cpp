@@ -101,8 +101,8 @@ BOOST_AUTO_TEST_CASE(complete_streams_test) {
   BOOST_CHECK(builder.eos());
 
   // The first timeslice [0, 10 ms) would need a microslice before 0 for its
-  // overlap, the last [90, 100 ms) a microslice beyond 100.1 ms to be
-  // complete, so the timeslices 1 to 8 are built
+  // overlap, the last [90, 100 ms) a microslice starting at or after
+  // 100.1 ms to be complete, so the timeslices 1 to 8 are built
   BOOST_REQUIRE_EQUAL(timeslices.size(), 8);
   for (size_t i = 0; i < timeslices.size(); ++i) {
     const auto& ts = *timeslices[i];
@@ -249,7 +249,7 @@ BOOST_AUTO_TEST_CASE(auto_source_test) {
     BOOST_CHECK_EQUAL(ts->num_microslices(0), 22);
     ++count;
   }
-  // [20, 40), [40, 60), [60, 80); [80, 100) needs data beyond 101 ms
+  // [20, 40), [40, 60), [60, 80); [80, 100) needs a microslice at 101 ms
   BOOST_CHECK_EQUAL(count, 3);
   std::remove("test_tb_a.msa");
   std::remove("test_tb_b.msa");

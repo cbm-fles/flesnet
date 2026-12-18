@@ -93,9 +93,9 @@ public:
    * component of the timeslice [start_ns, start_ns + duration_ns).
    *
    * The sequence can provide the component if it starts at or before the
-   * window begin and reaches beyond the window end: a microslice that starts
+   * window begin and reaches the window end: a microslice that starts at or
    * after the window end proves that no microslice of the window is still
-   * missing.
+   * missing. The component is then exactly what find_component() returns.
    */
   template <class Iter, class IdxOf = MicrosliceIdx>
   [[nodiscard]] State check_availability(Iter begin,
@@ -111,8 +111,8 @@ public:
       // the oldest microslice is younger than the first one we want
       return State::Failed;
     }
-    if (w.end_ns >= idx_of(*std::prev(end))) {
-      // the youngest microslice does not yet reach beyond the window
+    if (w.end_ns > idx_of(*std::prev(end))) {
+      // the youngest microslice starts within the window, more may follow
       return State::TryLater;
     }
     return State::Ok;
