@@ -272,6 +272,15 @@ BOOST_AUTO_TEST_CASE(auto_source_test) {
 
   BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./none_*.msa"),
                     std::runtime_error);
+  // invalid parameters are rejected before looking for the files
+  BOOST_CHECK_THROW(
+      fles::TimesliceAutoSource("msa://./none_*.msa?duration=-10ms"),
+      std::invalid_argument);
+  BOOST_CHECK_THROW(
+      fles::TimesliceAutoSource("msa://./none_*.msa?duration=0ns"),
+      std::invalid_argument);
+  BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./none_*.msa?start=-5"),
+                    std::invalid_argument);
   BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./*.tsa?cycles=2"),
                     std::runtime_error);
 }

@@ -18,6 +18,7 @@
 #include "Utility.hpp"
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -320,7 +321,12 @@ private:
     TimesliceBuilderParameters parameters;
     for (auto& [key, value] : uri.query_components) {
       if (key == "duration") {
-        parameters.duration_ns = parse_nanoseconds(value);
+        const int64_t duration_ns = parse_nanoseconds(value);
+        if (duration_ns <= 0) {
+          throw std::invalid_argument(
+              "timeslice duration must be greater than 0: " + value);
+        }
+        parameters.duration_ns = static_cast<uint64_t>(duration_ns);
       } else if (key == "overlap_before") {
         parameters.overlap_before_ns = parse_nanoseconds(value);
       } else if (key == "overlap_after") {
@@ -329,7 +335,12 @@ private:
         parameters.overlap_before_ns = parse_nanoseconds(value);
         parameters.overlap_after_ns = parameters.overlap_before_ns;
       } else if (key == "start") {
-        parameters.start_time_ns = system::parse_time_point_ns(value);
+        const int64_t start_ns = system::parse_time_point_ns(value);
+        if (start_ns < 0) {
+          throw std::invalid_argument("start time must not be negative: " +
+                                      value);
+        }
+        parameters.start_time_ns = static_cast<uint64_t>(start_ns);
       } else {
         throw std::runtime_error(
             "query parameter not implemented for scheme msa: " + key);
