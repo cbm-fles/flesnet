@@ -13,7 +13,7 @@ these streams into timeslices in two ways:
   exactly as in production. This serves the vertical test, stability tests
   and throughput tests on realistic data.
 
-Both cut the timeslices with the same rules (`lib/fles_ipc/ComponentWindow.hpp`).
+Both cut the timeslices with the same rules (`lib/fles_ipc/ComponentSelector.hpp`).
 
 ## Time in the chain
 

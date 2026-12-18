@@ -33,11 +33,9 @@ Channel::Channel(cri::basic_dma_channel* dma_channel,
                  std::span<uint8_t> data_buffer,
                  fles::MicrosliceDescriptor* desc_mirror,
                  uint8_t* data_mirror,
-                 uint64_t overlap_before_ns,
-                 uint64_t overlap_after_ns,
+                 fles::ComponentSelector selector,
                  std::string name)
-    : m_dma_channel(dma_channel), m_overlap_before_ns(overlap_before_ns),
-      m_overlap_after_ns(overlap_after_ns), m_name(std::move(name)),
+    : m_dma_channel(dma_channel), m_selector(selector), m_name(std::move(name)),
       m_desc_mirror(desc_mirror), m_data_mirror(data_mirror) {
 
   // initialize buffer interface
@@ -55,21 +53,19 @@ void Channel::ack_before(uint64_t time) {
   auto desc_begin = m_desc_buffer->get_iter(m_read_index);
   auto desc_end = m_desc_buffer->get_iter(write_index);
 
-  // Release everything before the microslice that covers the overlap before
-  // the requested time, so that the component starting there can still be
-  // built. The element the read index points to is kept. If nothing can be
-  // released, the hardware is left alone.
-  const uint64_t keep_time =
-      time > m_overlap_before_ns ? time - m_overlap_before_ns : 0;
-  auto keep = fles::component_release_point(desc_begin, desc_end, keep_time);
+  // Release everything before the first microslice of the component starting
+  // at the requested time, so that this component can still be built. The
+  // element the read index points to is kept. If nothing can be released, the
+  // hardware is left alone.
+  auto keep = m_selector.find_ack_point(desc_begin, desc_end, time);
   if (keep != desc_begin) {
     set_read_index(keep.get_index());
   }
 
   TRACE("{}: ack before: searching for time {} in range {} - {}. Setting read "
         "index to {}",
-        m_name, pt(keep_time), desc_begin.get_index(), desc_end.get_index(),
-        keep.get_index());
+        m_name, pt(m_selector.window_begin(time)), desc_begin.get_index(),
+        desc_end.get_index(), keep.get_index());
 }
 
 Channel::State Channel::check_availability(uint64_t start_time,
@@ -77,12 +73,13 @@ Channel::State Channel::check_availability(uint64_t start_time,
   uint64_t write_index = m_dma_channel->get_desc_index();
   auto desc_begin = m_desc_buffer->get_iter(m_read_index);
   auto desc_end = m_desc_buffer->get_iter(write_index);
-  auto w = window(start_time, duration);
+  auto w = m_selector.window(start_time, duration);
 
   TRACE("{}: searching for component [{}, {}).", m_name, pt(w.begin_ns),
         pt(w.end_ns));
 
-  auto state = fles::component_availability(desc_begin, desc_end, w);
+  auto state =
+      m_selector.check_availability(desc_begin, desc_end, start_time, duration);
   switch (state) {
   case State::Ok:
     break;
@@ -108,17 +105,19 @@ StComponentHandle Channel::get_descriptor(uint64_t start_time,
                                           uint64_t duration) {
   // find the component in the buffer; expects that the component is
   // available, check the state before calling get_descriptor
-  auto [first, last] = fles::component_range(
+  auto [first, last] = m_selector.find_component(
       m_desc_buffer->get_iter(m_read_index),
-      m_desc_buffer->get_iter(m_dma_channel->get_desc_index()),
-      window(start_time, duration));
+      m_desc_buffer->get_iter(m_dma_channel->get_desc_index()), start_time,
+      duration);
   uint64_t desc_begin_idx = first.get_index();
   uint64_t desc_end_idx = last.get_index();
   assert(desc_begin_idx < desc_end_idx);
+  [[maybe_unused]] auto w = m_selector.window(start_time, duration);
+  // find_component() throws if last == end, so we can dereference last safely
+  // here
   TRACE("{}: component: want [{}, {}), have [{}, {}), idx [{}, {}), {} "
         "microslices",
-        m_name, pt(window(start_time, duration).begin_ns),
-        pt(window(start_time, duration).end_ns), pt(first->idx), pt(last->idx),
+        m_name, pt(w.begin_ns), pt(w.end_ns), pt(first->idx), pt(last->idx),
         desc_begin_idx, desc_end_idx, desc_end_idx - desc_begin_idx);
 
   std::size_t num_microslices = desc_end_idx - desc_begin_idx;

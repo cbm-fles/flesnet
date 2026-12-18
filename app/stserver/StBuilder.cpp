@@ -57,8 +57,7 @@ StBuilder::StBuilder(volatile sig_atomic_t* signal_status,
                      size_t aggregation_buffer_size)
     : m_signal_status(signal_status), m_shm_id(std::move(shm_id)),
       m_timeslice_duration_ns(timeslice_duration_ns), m_timeout_ns(timeout_ns),
-      m_overlap_before_ns(overlap_before_ns),
-      m_overlap_after_ns(overlap_after_ns), m_monitor(monitor),
+      m_selector(overlap_before_ns, overlap_after_ns), m_monitor(monitor),
       m_sender_info(std::move(sender_info)), m_st_sender(st_sender) {
   /////// Create Hardware Objects ///////////
 
@@ -171,7 +170,7 @@ StBuilder::StBuilder(volatile sig_atomic_t* signal_status,
 
     m_channels.push_back(std::make_unique<Channel>(
         dma_channel, desc_buffer, data_buffer, desc_mirror(i), data_mirror(i),
-        overlap_before_ns, overlap_after_ns, channel_name));
+        m_selector, channel_name));
   }
 
   if (aggregation_buffer_size > 0) {
@@ -198,7 +197,7 @@ StBuilder::StBuilder(volatile sig_atomic_t* signal_status,
 
     m_channels.push_back(std::make_unique<Channel>(
         m_pgen_channels.back().get(), desc_buffer, data_buffer, desc_mirror(ci),
-        data_mirror(ci), overlap_before_ns, overlap_after_ns, channel_name));
+        data_mirror(ci), m_selector, channel_name));
   }
 
   // Create Channel objects for replayed microslice streams if requested
@@ -229,8 +228,7 @@ StBuilder::StBuilder(volatile sig_atomic_t* signal_status,
 
     m_channels.push_back(std::make_unique<Channel>(
         m_replay_channels.back().get(), desc_buffer, data_buffer,
-        desc_mirror(ci), data_mirror(ci), overlap_before_ns, overlap_after_ns,
-        channel_name));
+        desc_mirror(ci), data_mirror(ci), m_selector, channel_name));
   }
 }
 
@@ -376,9 +374,10 @@ void StBuilder::run() {
 
     // if some channels are in the TryLater state and the timeout has not been
     // reached, wait a bit and try again
-    bool timeout_reached = (fles::system::current_time_ns() >
-                            ts_start_time + m_timeslice_duration_ns +
-                                m_overlap_after_ns + m_timeout_ns);
+    bool timeout_reached =
+        (fles::system::current_time_ns() >
+         m_selector.window(ts_start_time, m_timeslice_duration_ns).end_ns +
+             m_timeout_ns);
     if (!ask_again.empty() && !timeout_reached) {
       std::this_thread::sleep_for(
           std::chrono::nanoseconds(m_timeslice_duration_ns / 10));

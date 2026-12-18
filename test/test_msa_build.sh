@@ -16,7 +16,7 @@ for i in 0 1 2; do
 done
 
 # 10 ms timeslices: 1 to 48 can be built (0 lacks the overlap before,
-# 49 the microslice beyond its end)
+# 49 a microslice at or after its end)
 ./tsclient -i "msa://${OUT}_link*.msa?duration=10ms&overlap=100us" -a -o "file://${OUT}.tsa" -l warning
 N=`./tsclient -i "${OUT}.tsa" -a 2>&1 | grep total | sed -e 's/.* //'`
 echo "timeslices built: $N"

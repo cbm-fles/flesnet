@@ -90,15 +90,14 @@ private:
   // Timing configuration
   int64_t m_timeslice_duration_ns;
   int64_t m_timeout_ns;
-  int64_t m_overlap_before_ns;
-  int64_t m_overlap_after_ns;
+  fles::ComponentSelector m_selector;
 
   std::vector<std::unique_ptr<cri::cri_device>> m_cris;
   std::vector<cri::cri_channel*> m_cri_channels;
   std::vector<std::unique_ptr<cri::pgen_channel>> m_pgen_channels;
   std::vector<std::unique_ptr<cri::replay_channel>> m_replay_channels;
   /// The software channels (pattern generators and replays), for monitoring
-  std::vector<cri::sw_dma_channel*> m_sw_channels;
+  std::vector<cri::sw_channel*> m_sw_channels;
   std::unique_ptr<boost::interprocess::managed_shared_memory> m_shm;
   std::unique_ptr<RingMirror> m_mirror; ///< ring buffers mapped twice
   std::vector<std::unique_ptr<Channel>> m_channels;

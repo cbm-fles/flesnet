@@ -106,12 +106,13 @@ the `%n` placeholder of a file sequence (see the `file` scheme).
 The timeslices are cut by time exactly like the online timeslice building in
 stserver does: a timeslice [start, start + duration) gets every microslice
 that starts within the overlaps around it, and a component is complete once a
-microslice beyond that window has been read. Components a stream cannot
-provide (its data starts later or ends earlier) are left out and the
-timeslice is flagged with `MissingComponents`; the stream ends when no file
-can contribute to any further timeslice. Since the last timeslice needs a
-microslice beyond its end to be complete, streams should extend at least one
-microslice beyond the last timeslice to be built.
+microslice starting at or after the end of that window has been read.
+Components a stream cannot provide (its data starts later or ends earlier)
+are left out and the timeslice is flagged with `MissingComponents`; the
+stream ends when no file can contribute to any further timeslice. Since the
+last timeslice needs a microslice starting at or after its end (including the
+overlap after) to be complete, streams should extend at least one microslice
+beyond the last timeslice to be built.
 
 This is a deterministic, single-process reconstruction of the online
 timeslice building, meant for simulation chains and tests. For the online
@@ -128,9 +129,9 @@ chain on recorded or simulated streams, see the replay channels of stserver in
 100us each). `overlap` sets both.
 
 `start`
-: The start time of the first timeslice, as nanoseconds or ISO 8601 (default:
-the first timeslice every stream can provide completely). Timeslices before
-the data are skipped.
+: The start time of the first timeslice, as nanoseconds or ISO 8601, rounded
+up to a multiple of the duration (default: the first timeslice every stream
+can provide completely). Timeslices before the data are skipped.
 
 
 ## The `tcp` scheme

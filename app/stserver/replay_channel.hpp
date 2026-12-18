@@ -5,7 +5,7 @@
 
 #include "MicrosliceSource.hpp"
 #include "StorableMicroslice.hpp"
-#include "sw_dma_channel.hpp"
+#include "sw_channel.hpp"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -47,7 +47,7 @@ struct ReplayParameters {
  * that detector data whose content encodes absolute time (e.g., epoch
  * messages) is no longer consistent with the shifted descriptors.
  */
-class replay_channel : public sw_dma_channel {
+class replay_channel : public sw_channel {
 public:
   replay_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
                  std::span<uint8_t> data_buffer,
@@ -76,11 +76,16 @@ private:
 
   std::atomic<bool> m_finished = false;
   std::atomic<uint64_t> m_microslice_count = 0;
+  /// Start time of the last microslice read from the source
+  std::optional<uint64_t> m_last_idx;
 
   void thread_work(std::stop_token stop_token) override;
   void replay_stream(const std::stop_token& stop_token);
   void replay_loop(const std::stop_token& stop_token);
 
+  /// Read the next microslice from the source, checking that the start
+  /// times do not decrease (the buffers are searched by start time)
+  std::unique_ptr<fles::Microslice> read_next();
   /// The shift that moves the stream start into the start timeslice
   [[nodiscard]] int64_t shift_for(uint64_t first_idx) const;
   /// Wait until the data clock reaches the given time; false on stop request

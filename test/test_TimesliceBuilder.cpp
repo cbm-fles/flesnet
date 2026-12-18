@@ -101,8 +101,8 @@ BOOST_AUTO_TEST_CASE(complete_streams_test) {
   BOOST_CHECK(builder.eos());
 
   // The first timeslice [0, 10 ms) would need a microslice before 0 for its
-  // overlap, the last [90, 100 ms) a microslice beyond 100.1 ms to be
-  // complete, so the timeslices 1 to 8 are built
+  // overlap, the last [90, 100 ms) a microslice starting at or after
+  // 100.1 ms to be complete, so the timeslices 1 to 8 are built
   BOOST_REQUIRE_EQUAL(timeslices.size(), 8);
   for (size_t i = 0; i < timeslices.size(); ++i) {
     const auto& ts = *timeslices[i];
@@ -218,6 +218,22 @@ BOOST_AUTO_TEST_CASE(skip_ahead_test) {
   BOOST_CHECK_EQUAL(ts->num_components(), 1);
 }
 
+BOOST_AUTO_TEST_CASE(unaligned_start_test) {
+  // a start time within a timeslice is rounded up to the next one, so that
+  // index and start time of every timeslice match
+  auto p = parameters();
+  p.start_time_ns = 15 * ms;
+  fles::TimesliceBuilder builder(sources({stream(1, 0, 99 * ms)}), p);
+  auto ts = builder.get();
+  BOOST_REQUIRE(ts);
+  BOOST_CHECK_EQUAL(ts->index(), 2);
+  BOOST_CHECK_EQUAL(ts->start_time(), 20 * ms);
+  ts = builder.get();
+  BOOST_REQUIRE(ts);
+  BOOST_CHECK_EQUAL(ts->index(), 3);
+  BOOST_CHECK_EQUAL(ts->start_time(), 30 * ms);
+}
+
 BOOST_AUTO_TEST_CASE(empty_sources_test) {
   fles::TimesliceBuilder builder(sources({{}, {}}), parameters());
   BOOST_CHECK(!builder.get());
@@ -249,13 +265,22 @@ BOOST_AUTO_TEST_CASE(auto_source_test) {
     BOOST_CHECK_EQUAL(ts->num_microslices(0), 22);
     ++count;
   }
-  // [20, 40), [40, 60), [60, 80); [80, 100) needs data beyond 101 ms
+  // [20, 40), [40, 60), [60, 80); [80, 100) needs a microslice at 101 ms
   BOOST_CHECK_EQUAL(count, 3);
   std::remove("test_tb_a.msa");
   std::remove("test_tb_b.msa");
 
   BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./none_*.msa"),
                     std::runtime_error);
+  // invalid parameters are rejected before looking for the files
+  BOOST_CHECK_THROW(
+      fles::TimesliceAutoSource("msa://./none_*.msa?duration=-10ms"),
+      std::invalid_argument);
+  BOOST_CHECK_THROW(
+      fles::TimesliceAutoSource("msa://./none_*.msa?duration=0ns"),
+      std::invalid_argument);
+  BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./none_*.msa?start=-5"),
+                    std::invalid_argument);
   BOOST_CHECK_THROW(fles::TimesliceAutoSource("msa://./*.tsa?cycles=2"),
                     std::runtime_error);
 }

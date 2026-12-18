@@ -29,12 +29,12 @@ namespace cri {
  * Derived classes implement thread_work(), call start() at the end of their
  * constructor and stop() at the beginning of their destructor.
  */
-class sw_dma_channel : public basic_dma_channel {
+class sw_channel : public basic_dma_channel {
 public:
-  sw_dma_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
-                 std::span<uint8_t> data_buffer,
-                 std::string name);
-  ~sw_dma_channel() override = default;
+  sw_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
+             std::span<uint8_t> data_buffer,
+             std::string name);
+  ~sw_channel() override = default;
 
   void set_sw_read_pointers(uint64_t data_offset,
                             uint64_t desc_offset) override;

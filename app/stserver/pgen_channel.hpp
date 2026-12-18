@@ -3,7 +3,7 @@
    Author: Jan de Cuveland */
 #pragma once
 
-#include "sw_dma_channel.hpp"
+#include "sw_channel.hpp"
 #include <random>
 #include <span>
 #include <stop_token>
@@ -23,7 +23,7 @@ enum class PgenFlags : uint32_t {
 
 /// A software pattern generator channel: one microslice per duration, stamped
 /// with the data clock.
-class pgen_channel : public sw_dma_channel {
+class pgen_channel : public sw_channel {
 public:
   pgen_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
                std::span<uint8_t> data_buffer,
