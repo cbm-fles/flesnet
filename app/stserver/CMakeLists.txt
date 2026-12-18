@@ -10,7 +10,7 @@ add_executable(stserver
   StBuilder.cpp
   StSender.cpp
   RingMirror.cpp
-  sw_dma_channel.cpp
+  sw_channel.cpp
   pgen_channel.cpp
   replay_channel.cpp
 )

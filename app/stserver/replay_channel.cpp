@@ -22,7 +22,7 @@ replay_channel::replay_channel(
     std::optional<uint64_t> start_time_ns,
     std::size_t loop_bytes,
     std::string name)
-    : sw_dma_channel(desc_buffer, data_buffer, std::move(name)),
+    : sw_channel(desc_buffer, data_buffer, std::move(name)),
       m_source(std::move(source)),
       m_timeslice_duration_ns(timeslice_duration_ns),
       m_start_time_ns(start_time_ns), m_loop_bytes(loop_bytes) {

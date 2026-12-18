@@ -5,7 +5,7 @@
 
 #include "MicrosliceSource.hpp"
 #include "StorableMicroslice.hpp"
-#include "sw_dma_channel.hpp"
+#include "sw_channel.hpp"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -47,7 +47,7 @@ struct ReplayParameters {
  * that detector data whose content encodes absolute time (e.g., epoch
  * messages) is no longer consistent with the shifted descriptors.
  */
-class replay_channel : public sw_dma_channel {
+class replay_channel : public sw_channel {
 public:
   replay_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
                  std::span<uint8_t> data_buffer,

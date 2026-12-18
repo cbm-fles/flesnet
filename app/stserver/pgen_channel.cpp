@@ -19,7 +19,7 @@ pgen_channel::pgen_channel(std::span<fles::MicrosliceDescriptor> desc_buffer,
                            uint64_t duration_ns,
                            uint32_t typical_content_size,
                            uint32_t flags)
-    : sw_dma_channel(
+    : sw_channel(
           desc_buffer, data_buffer, "pgen-" + std::to_string(channel_index)),
       m_channel_index(channel_index), m_duration_ns(duration_ns),
       m_typical_content_size(typical_content_size), m_flags(flags),
