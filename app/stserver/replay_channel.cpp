@@ -8,6 +8,8 @@
 #include "log_short.hpp"
 #include <algorithm>
 #include <chrono>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 using namespace std::chrono_literals;
@@ -43,6 +45,21 @@ void replay_channel::thread_work(std::stop_token stop_token) {
     ERROR("{}: replay failed: {}", name(), e.what());
   }
   m_finished.store(true, std::memory_order_release);
+}
+
+std::unique_ptr<fles::Microslice> replay_channel::read_next() {
+  auto ms = m_source->get();
+  if (!ms) {
+    return ms;
+  }
+  const uint64_t idx = ms->desc().idx;
+  if (m_last_idx && idx < *m_last_idx) {
+    throw std::runtime_error(
+        "microslice start times are not monotonic: " + std::to_string(idx) +
+        " after " + std::to_string(*m_last_idx));
+  }
+  m_last_idx = idx;
+  return ms;
 }
 
 int64_t replay_channel::shift_for(uint64_t first_idx) const {
@@ -87,7 +104,7 @@ void replay_channel::write(const fles::Microslice& ms, int64_t shift_ns) {
 void replay_channel::replay_stream(const std::stop_token& stop_token) {
   std::optional<int64_t> shift;
   while (!stop_token.stop_requested()) {
-    auto ms = m_source->get();
+    auto ms = read_next();
     if (!ms) {
       INFO("{}: end of stream after {} microslices", name(),
            microslice_count());
@@ -119,7 +136,7 @@ void replay_channel::replay_loop(const std::stop_token& stop_token) {
   std::vector<fles::StorableMicroslice> segment;
   std::size_t content_bytes = 0;
   while (content_bytes < m_loop_bytes && !stop_token.stop_requested()) {
-    auto ms = m_source->get();
+    auto ms = read_next();
     if (!ms) {
       break;
     }
