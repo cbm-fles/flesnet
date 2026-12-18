@@ -218,6 +218,22 @@ BOOST_AUTO_TEST_CASE(skip_ahead_test) {
   BOOST_CHECK_EQUAL(ts->num_components(), 1);
 }
 
+BOOST_AUTO_TEST_CASE(unaligned_start_test) {
+  // a start time within a timeslice is rounded up to the next one, so that
+  // index and start time of every timeslice match
+  auto p = parameters();
+  p.start_time_ns = 15 * ms;
+  fles::TimesliceBuilder builder(sources({stream(1, 0, 99 * ms)}), p);
+  auto ts = builder.get();
+  BOOST_REQUIRE(ts);
+  BOOST_CHECK_EQUAL(ts->index(), 2);
+  BOOST_CHECK_EQUAL(ts->start_time(), 20 * ms);
+  ts = builder.get();
+  BOOST_REQUIRE(ts);
+  BOOST_CHECK_EQUAL(ts->index(), 3);
+  BOOST_CHECK_EQUAL(ts->start_time(), 30 * ms);
+}
+
 BOOST_AUTO_TEST_CASE(empty_sources_test) {
   fles::TimesliceBuilder builder(sources({{}, {}}), parameters());
   BOOST_CHECK(!builder.get());

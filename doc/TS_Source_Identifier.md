@@ -129,9 +129,9 @@ chain on recorded or simulated streams, see the replay channels of stserver in
 100us each). `overlap` sets both.
 
 `start`
-: The start time of the first timeslice, as nanoseconds or ISO 8601 (default:
-the first timeslice every stream can provide completely). Timeslices before
-the data are skipped.
+: The start time of the first timeslice, as nanoseconds or ISO 8601, rounded
+up to a multiple of the duration (default: the first timeslice every stream
+can provide completely). Timeslices before the data are skipped.
 
 
 ## The `tcp` scheme

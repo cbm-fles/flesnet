@@ -24,8 +24,9 @@ struct TimesliceBuilderParameters {
   int64_t overlap_before_ns = 100000;
   /// The overlap after the end of a timeslice in nanoseconds
   int64_t overlap_after_ns = 100000;
-  /// The start time of the first timeslice (default: the first timeslice that
-  /// every source can provide completely)
+  /// The start time of the first timeslice, rounded up to a multiple of the
+  /// duration (default: the first timeslice that every source can provide
+  /// completely)
   std::optional<uint64_t> start_time_ns;
 };
 
@@ -86,7 +87,8 @@ private:
   /// Make every source provide its state for the current timeslice, reading
   /// from the sources as needed
   void update_states();
-  /// The start time of the first timeslice
+  /// The start time of the first timeslice that every source can provide
+  /// completely, if no start time is given
   [[nodiscard]] std::optional<uint64_t> initial_start_time();
   /// The earliest start time after the current one that some source can
   /// provide, if any

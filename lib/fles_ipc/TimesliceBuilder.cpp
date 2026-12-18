@@ -26,6 +26,11 @@ TimesliceBuilder::TimesliceBuilder(
   if (parameters_.duration_ns == 0) {
     throw std::invalid_argument("timeslice duration must be greater than 0");
   }
+  // timeslices start at multiples of the duration, so that the index of a
+  // timeslice matches its start time
+  if (start_time_ns_) {
+    start_time_ns_ = round_up(*start_time_ns_);
+  }
   if (parameters_.overlap_before_ns + parameters_.overlap_after_ns < 0) {
     throw std::invalid_argument("negative total overlap cuts into timeslice");
   }
@@ -72,9 +77,6 @@ void TimesliceBuilder::update_states() {
 }
 
 std::optional<uint64_t> TimesliceBuilder::initial_start_time() {
-  if (parameters_.start_time_ns) {
-    return *parameters_.start_time_ns;
-  }
   // The first timeslice whose window begins at or after the first microslice
   // of every source
   std::optional<uint64_t> latest_first_idx;
