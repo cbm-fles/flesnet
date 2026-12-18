@@ -90,8 +90,7 @@ private:
   // Timing configuration
   int64_t m_timeslice_duration_ns;
   int64_t m_timeout_ns;
-  int64_t m_overlap_before_ns;
-  int64_t m_overlap_after_ns;
+  fles::ComponentSelector m_selector;
 
   std::vector<std::unique_ptr<cri::cri_device>> m_cris;
   std::vector<cri::cri_channel*> m_cri_channels;

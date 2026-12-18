@@ -20,9 +20,14 @@ struct IdxOf {
 TimesliceBuilder::TimesliceBuilder(
     std::vector<std::unique_ptr<MicrosliceSource>> sources,
     TimesliceBuilderParameters parameters)
-    : parameters_(parameters), start_time_ns_(parameters.start_time_ns) {
+    : parameters_(parameters),
+      selector_(parameters.overlap_before_ns, parameters.overlap_after_ns),
+      start_time_ns_(parameters.start_time_ns) {
   if (parameters_.duration_ns == 0) {
     throw std::invalid_argument("timeslice duration must be greater than 0");
+  }
+  if (parameters_.overlap_before_ns + parameters_.overlap_after_ns < 0) {
+    throw std::invalid_argument("negative total overlap cuts into timeslice");
   }
   if (sources.empty()) {
     throw std::invalid_argument("no microslice sources to build from");
@@ -52,12 +57,13 @@ bool TimesliceBuilder::Component::fetch() {
   return true;
 }
 
-void TimesliceBuilder::update_states(const ComponentWindow& window) {
+void TimesliceBuilder::update_states() {
   for (auto& component : components_) {
     while (true) {
-      component.state = component_availability(
-          component.buffer.begin(), component.buffer.end(), window, IdxOf());
-      if (component.state != ComponentAvailability::TryLater ||
+      component.state = selector_.check_availability(
+          component.buffer.begin(), component.buffer.end(), *start_time_ns_,
+          parameters_.duration_ns, IdxOf());
+      if (component.state != ComponentSelector::State::TryLater ||
           !component.fetch()) {
         break;
       }
@@ -84,7 +90,7 @@ std::optional<uint64_t> TimesliceBuilder::initial_start_time() {
   if (!latest_first_idx) {
     return std::nullopt;
   }
-  return round_up(*latest_first_idx + parameters_.overlap_before_ns);
+  return round_up(selector_.earliest_start(*latest_first_idx));
 }
 
 std::optional<uint64_t> TimesliceBuilder::next_possible_start_time() const {
@@ -92,11 +98,11 @@ std::optional<uint64_t> TimesliceBuilder::next_possible_start_time() const {
   // to the first timeslice whose window begins at its first microslice
   std::optional<uint64_t> next;
   for (const auto& component : components_) {
-    if (component.state != ComponentAvailability::Failed) {
+    if (component.state != ComponentSelector::State::Failed) {
       continue;
     }
     const uint64_t first_idx = component.buffer.front()->desc().idx;
-    const uint64_t start = round_up(first_idx + parameters_.overlap_before_ns);
+    const uint64_t start = round_up(selector_.earliest_start(first_idx));
     if (!next || start < *next) {
       next = start;
     }
@@ -117,17 +123,14 @@ StorableTimeslice* TimesliceBuilder::do_get() {
   }
 
   while (true) {
-    const ComponentWindow window = component_window(
-        *start_time_ns_, parameters_.duration_ns, parameters_.overlap_before_ns,
-        parameters_.overlap_after_ns);
-    update_states(window);
+    update_states();
 
     const bool any_available = std::any_of(
         components_.begin(), components_.end(), [](const Component& c) {
-          return c.state == ComponentAvailability::Ok;
+          return c.state == ComponentSelector::State::Ok;
         });
     if (any_available) {
-      StorableTimeslice* timeslice = build(window);
+      StorableTimeslice* timeslice = build();
       *start_time_ns_ += parameters_.duration_ns;
       release_before(*start_time_ns_);
       return timeslice;
@@ -146,7 +149,7 @@ StorableTimeslice* TimesliceBuilder::do_get() {
   }
 }
 
-StorableTimeslice* TimesliceBuilder::build(const ComponentWindow& window) {
+StorableTimeslice* TimesliceBuilder::build() {
   using tsb::TsComponentFlag;
   using tsb::TsFlag;
 
@@ -160,12 +163,13 @@ StorableTimeslice* TimesliceBuilder::build(const ComponentWindow& window) {
   ranges.reserve(components_.size());
 
   for (auto& component : components_) {
-    if (component.state != ComponentAvailability::Ok) {
+    if (component.state != ComponentSelector::State::Ok) {
       ts_flags |= static_cast<uint32_t>(TsFlag::MissingComponents);
       continue;
     }
-    auto [first, last] = component_range(
-        component.buffer.begin(), component.buffer.end(), window, IdxOf());
+    auto [first, last] = selector_.find_component(
+        component.buffer.begin(), component.buffer.end(), *start_time_ns_,
+        parameters_.duration_ns, IdxOf());
     uint32_t flags = 0;
     for (auto it = first; it != last; ++it) {
       if (((*it)->desc().flags &
@@ -194,12 +198,10 @@ StorableTimeslice* TimesliceBuilder::build(const ComponentWindow& window) {
 }
 
 void TimesliceBuilder::release_before(uint64_t start_time_ns) {
-  const uint64_t keep_time = start_time_ns > parameters_.overlap_before_ns
-                                 ? start_time_ns - parameters_.overlap_before_ns
-                                 : 0;
   for (auto& component : components_) {
-    auto keep = component_release_point(
-        component.buffer.begin(), component.buffer.end(), keep_time, IdxOf());
+    auto keep = selector_.find_ack_point(component.buffer.begin(),
+                                         component.buffer.end(), start_time_ns,
+                                         IdxOf());
     component.buffer.erase(component.buffer.begin(), keep);
   }
 }

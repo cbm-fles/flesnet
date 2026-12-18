@@ -3,7 +3,7 @@
    Authors: Dirk Hutter, Jan de Cuveland */
 #pragma once
 
-#include "ComponentWindow.hpp"
+#include "ComponentSelector.hpp"
 #include "MicrosliceDescriptor.hpp"
 #include "RingBufferView.hpp"
 #include "StHandle.hpp"
@@ -21,11 +21,10 @@ public:
           std::span<uint8_t> data_buffer,
           fles::MicrosliceDescriptor* desc_mirror,
           uint8_t* data_mirror,
-          uint64_t overlap_before_ns,
-          uint64_t overlap_after_ns,
+          fles::ComponentSelector selector,
           std::string name);
 
-  using State = fles::ComponentAvailability;
+  using State = fles::ComponentSelector::State;
 
   void ack_before(uint64_t time);
 
@@ -45,8 +44,7 @@ public:
 private:
   cri::basic_dma_channel* m_dma_channel;
 
-  uint64_t m_overlap_before_ns;
-  uint64_t m_overlap_after_ns;
+  fles::ComponentSelector m_selector;
 
   std::string m_name;
 
@@ -59,12 +57,6 @@ private:
   uint8_t* m_data_mirror;
 
   uint64_t m_read_index = 0; // hardware value is also initialized to 0
-
-  [[nodiscard]] fles::ComponentWindow window(uint64_t start_time,
-                                             uint64_t duration) const {
-    return fles::component_window(start_time, duration, m_overlap_before_ns,
-                                  m_overlap_after_ns);
-  }
 
   void set_read_index(uint64_t desc_read_index);
 };
